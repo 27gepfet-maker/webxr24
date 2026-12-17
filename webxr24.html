@@ -2,7 +2,7 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>Week 2 Day 4 - Scoring Sensors & VR HUD (Simple Box Targets)</title>
+    <title>Week 2 Day 4 - Scoring Sensors & VR HUD (Simple Basket Targets)</title>
     <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-physics-system@v4.2.2/dist/aframe-physics-system.min.js"></script>
      
@@ -50,15 +50,13 @@
         });
       }
 
-      // 1. Reliable Score Sensor Component (supports 'box' bins AND 'hit' targets)
+      // 1. Reliable Score Sensor Component
       AFRAME.registerComponent('score-sensor', {
         schema: {
           points: { type: 'number', default: 1 },
-          mode: { type: 'string', default: 'box' }, // 'box' (bin floor) or 'hit' (target box)
           width: { type: 'number', default: 0.42 },
           height: { type: 'number', default: 0.38 },
-          depth: { type: 'number', default: 0.42 },
-          hitRadius: { type: 'number', default: 0.3 }
+          depth: { type: 'number', default: 0.42 }
         },
 
         init: function () {
@@ -88,19 +86,11 @@
 
             ball.object3D.getWorldPosition(this.ballPos);
 
-            let scored = false;
-            if (this.data.mode === 'hit') {
-              if (this.ballPos.distanceTo(this.sensorPos) <= this.data.hitRadius) {
-                scored = true;
-              }
-            } else {
-              const insideX = Math.abs(this.ballPos.x - this.sensorPos.x) <= halfW;
-              const insideZ = Math.abs(this.ballPos.z - this.sensorPos.z) <= halfD;
-              const insideY = this.ballPos.y >= this.sensorPos.y && this.ballPos.y <= (this.sensorPos.y + this.data.height);
-              scored = insideX && insideZ && insideY;
-            }
+            const insideX = Math.abs(this.ballPos.x - this.sensorPos.x) <= halfW;
+            const insideZ = Math.abs(this.ballPos.z - this.sensorPos.z) <= halfD;
+            const insideY = this.ballPos.y >= this.sensorPos.y && this.ballPos.y <= (this.sensorPos.y + this.data.height);
 
-            if (scored) {
+            if (insideX && insideZ && insideY) {
               ball.dataset.scored = 'true';
               totalScore += this.data.points;
               updateScoreHUD();
@@ -336,36 +326,59 @@
       <a-box position="0.28 0.85 -0.58" width="0.08" height="0.08" depth="0.08" color="#fee440"
              throwable="power: 2.1; upwardAssist: 0.9; spinFactor: 3.5;" dynamic-body="shape: box; mass: 0.5;"></a-box>
 
-      <!-- Original Trashcan (1 pt) -->
+      <!-- Original Red Trashcan (1 pt) -->
       <a-entity id="trashCan" position="0 0 -1.8">
-        <a-box position="0 0.02 0" width="0.45" height="0.04" depth="0.45" color="#2b2d42" static-body score-sensor="points: 1; mode: box; width: 0.42; height: 0.38; depth: 0.42"></a-box>
+        <a-box position="0 0.02 0" width="0.45" height="0.04" depth="0.45" color="#2b2d42" static-body score-sensor="points: 1; width: 0.42; height: 0.38; depth: 0.42"></a-box>
         <a-box position="-0.215 0.22 0" width="0.02" height="0.4" depth="0.45" color="#ef233c" static-body></a-box>
         <a-box position="0.215 0.22 0" width="0.02" height="0.4" depth="0.45" color="#ef233c" static-body></a-box>
         <a-box position="0 0.22 -0.215" width="0.45" height="0.4" depth="0.02" color="#d90429" static-body></a-box>
         <a-box position="0 0.22 0.215" width="0.45" height="0.4" depth="0.02" color="#d90429" static-body></a-box>
       </a-entity>
 
-      <!-- 5 Simple Box Targets (different sizes, heights, and distances) -->
-      
-      <!-- Box 1: Big easy box on the left (2 pts) -->
-      <a-box position="-1.2 0.35 -2.2" width="0.7" height="0.7" depth="0.7" color="#ffbe0b"
-             static-body score-sensor="points: 2; mode: hit; hitRadius: 0.55"></a-box>
+      <!-- Basket 1: Big Yellow Basket on the left floor (2 pts) -->
+      <a-entity id="basket1" position="-1.2 0 -2.2">
+        <a-box position="0 0.02 0" width="0.65" height="0.04" depth="0.65" color="#2b2d42" static-body score-sensor="points: 2; width: 0.60; height: 0.35; depth: 0.60"></a-box>
+        <a-box position="-0.315 0.195 0" width="0.02" height="0.35" depth="0.65" color="#ffbe0b" static-body></a-box>
+        <a-box position="0.315 0.195 0" width="0.02" height="0.35" depth="0.65" color="#ffbe0b" static-body></a-box>
+        <a-box position="0 0.195 -0.315" width="0.65" height="0.35" depth="0.02" color="#fb8500" static-body></a-box>
+        <a-box position="0 0.195 0.315" width="0.65" height="0.35" depth="0.02" color="#fb8500" static-body></a-box>
+      </a-entity>
 
-      <!-- Box 2: Medium box on the right (3 pts) -->
-      <a-box position="1.2 0.5 -2.6" width="0.5" height="0.5" depth="0.5" color="#3a86ff"
-             static-body score-sensor="points: 3; mode: hit; hitRadius: 0.42"></a-box>
+      <!-- Basket 2: Medium Blue Basket on the right, slightly elevated (3 pts) -->
+      <a-entity id="basket2" position="1.2 0.4 -2.5">
+        <a-box position="0 0.02 0" width="0.50" height="0.04" depth="0.50" color="#2b2d42" static-body score-sensor="points: 3; width: 0.46; height: 0.38; depth: 0.46"></a-box>
+        <a-box position="-0.24 0.21 0" width="0.02" height="0.38" depth="0.50" color="#3a86ff" static-body></a-box>
+        <a-box position="0.24 0.21 0" width="0.02" height="0.38" depth="0.50" color="#3a86ff" static-body></a-box>
+        <a-box position="0 0.21 -0.24" width="0.50" height="0.38" depth="0.02" color="#0077b6" static-body></a-box>
+        <a-box position="0 0.21 0.24" width="0.50" height="0.38" depth="0.02" color="#0077b6" static-body></a-box>
+      </a-entity>
 
-      <!-- Box 3: Tall skinny box in the back left (4 pts) -->
-      <a-box position="-0.7 1.1 -3.0" width="0.3" height="0.9" depth="0.3" color="#ff006e"
-             static-body score-sensor="points: 4; mode: hit; hitRadius: 0.45"></a-box>
+      <!-- Basket 3: Small Pink Basket in the back left (4 pts) -->
+      <a-entity id="basket3" position="-0.85 0.7 -3.0">
+        <a-box position="0 0.02 0" width="0.36" height="0.04" depth="0.36" color="#2b2d42" static-body score-sensor="points: 4; width: 0.32; height: 0.32; depth: 0.32"></a-box>
+        <a-box position="-0.17 0.18 0" width="0.02" height="0.32" depth="0.36" color="#ff006e" static-body></a-box>
+        <a-box position="0.17 0.18 0" width="0.02" height="0.32" depth="0.36" color="#ff006e" static-body></a-box>
+        <a-box position="0 0.18 -0.17" width="0.36" height="0.32" depth="0.02" color="#c9184a" static-body></a-box>
+        <a-box position="0 0.18 0.17" width="0.36" height="0.32" depth="0.02" color="#c9184a" static-body></a-box>
+      </a-entity>
 
-      <!-- Box 4: Small floating box in the back right (6 pts) -->
-      <a-box position="0.9 1.6 -3.3" width="0.35" height="0.35" depth="0.35" color="#8338ec"
-             static-body score-sensor="points: 6; mode: hit; hitRadius: 0.32"></a-box>
+      <!-- Basket 4: Tall Purple Basket in the back right (6 pts) -->
+      <a-entity id="basket4" position="0.9 1.0 -3.2">
+        <a-box position="0 0.02 0" width="0.32" height="0.04" depth="0.32" color="#2b2d42" static-body score-sensor="points: 6; width: 0.28; height: 0.45; depth: 0.28"></a-box>
+        <a-box position="-0.15 0.245 0" width="0.02" height="0.45" depth="0.32" color="#8338ec" static-body></a-box>
+        <a-box position="0.15 0.245 0" width="0.02" height="0.45" depth="0.32" color="#8338ec" static-body></a-box>
+        <a-box position="0 0.245 -0.15" width="0.32" height="0.45" depth="0.02" color="#5a189a" static-body></a-box>
+        <a-box position="0 0.245 0.15" width="0.32" height="0.45" depth="0.02" color="#5a189a" static-body></a-box>
+      </a-entity>
 
-      <!-- Box 5: Tiny far box straight ahead (10 pts) -->
-      <a-box position="0 1.9 -3.8" width="0.25" height="0.25" depth="0.25" color="#00f5d4"
-             static-body score-sensor="points: 10; mode: hit; hitRadius: 0.28"></a-box>
+      <!-- Basket 5: Tiny Cyan Basket far center, high up (10 pts) -->
+      <a-entity id="basket5" position="0 1.3 -3.7">
+        <a-box position="0 0.02 0" width="0.26" height="0.04" depth="0.26" color="#2b2d42" static-body score-sensor="points: 10; width: 0.22; height: 0.28; depth: 0.22"></a-box>
+        <a-box position="-0.12 0.16 0" width="0.02" height="0.28" depth="0.26" color="#00f5d4" static-body></a-box>
+        <a-box position="0.12 0.16 0" width="0.02" height="0.28" depth="0.26" color="#00f5d4" static-body></a-box>
+        <a-box position="0 0.16 -0.12" width="0.26" height="0.28" depth="0.02" color="#00bbf9" static-body></a-box>
+        <a-box position="0 0.16 0.12" width="0.26" height="0.28" depth="0.02" color="#00bbf9" static-body></a-box>
+      </a-entity>
     </a-scene>
   </body>
 </html>
