@@ -2,7 +2,7 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>Week 2 Day 4 - Scoring Sensors & VR HUD (6 Targets)</title>
+    <title>Week 2 Day 4 - Scoring Sensors & VR HUD (Simple Box Targets)</title>
     <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-physics-system@v4.2.2/dist/aframe-physics-system.min.js"></script>
      
@@ -54,11 +54,11 @@
       AFRAME.registerComponent('score-sensor', {
         schema: {
           points: { type: 'number', default: 1 },
-          mode: { type: 'string', default: 'box' }, // 'box' (bin floor) or 'hit' (floating/wall target)
+          mode: { type: 'string', default: 'box' }, // 'box' (bin floor) or 'hit' (target box)
           width: { type: 'number', default: 0.42 },
           height: { type: 'number', default: 0.38 },
           depth: { type: 'number', default: 0.42 },
-          hitRadius: { type: 'number', default: 0.28 }
+          hitRadius: { type: 'number', default: 0.3 }
         },
 
         init: function () {
@@ -322,15 +322,13 @@
       <a-entity id="leftHand" hand-tracking-controls="hand: left; modelStyle: mesh; modelColor: #f1faee;"></a-entity>
       <a-entity id="rightHand" hand-tracking-controls="hand: right; modelStyle: mesh; modelColor: #f1faee;"></a-entity>
 
-      <!-- Six Throwable Props on the Desk (adjusted power & upwardAssist for farther/higher targets) -->
-      <!-- Front Row -->
+      <!-- Six Throwable Props on the Desk -->
       <a-dodecahedron position="-0.38 0.85 -0.35" radius="0.055" color="#f8f9fa"
                       throwable="power: 1.6; upwardAssist: 0.5; spinFactor: 4.0;" dynamic-body="shape: sphere; mass: 0.2;"></a-dodecahedron>
       <a-sphere position="-0.12 0.85 -0.35" radius="0.07" color="#ff9f1c"
                 throwable="power: 1.8; upwardAssist: 0.65; spinFactor: 5.0;" dynamic-body="shape: sphere; mass: 0.6;"></a-sphere>
       <a-box position="0.14 0.85 -0.35" width="0.09" height="0.09" depth="0.09" color="#e63946"
              throwable="power: 1.5; upwardAssist: 0.55; spinFactor: 3.0;" dynamic-body="shape: box; mass: 1.2;"></a-box>
-      <!-- Back Row (3 New Items) -->
       <a-sphere position="-0.28 0.85 -0.58" radius="0.055" color="#00f5d4"
                 throwable="power: 2.0; upwardAssist: 0.85; spinFactor: 5.5;" dynamic-body="shape: sphere; mass: 0.35;"></a-sphere>
       <a-dodecahedron position="0 0.85 -0.58" radius="0.065" color="#9b5de5"
@@ -338,59 +336,36 @@
       <a-box position="0.28 0.85 -0.58" width="0.08" height="0.08" depth="0.08" color="#fee440"
              throwable="power: 2.1; upwardAssist: 0.9; spinFactor: 3.5;" dynamic-body="shape: box; mass: 0.5;"></a-box>
 
-      <!-- TARGET 1: Original Hollow Target Bin (1 pt) -->
+      <!-- Original Trashcan (1 pt) -->
       <a-entity id="trashCan" position="0 0 -1.8">
         <a-box position="0 0.02 0" width="0.45" height="0.04" depth="0.45" color="#2b2d42" static-body score-sensor="points: 1; mode: box; width: 0.42; height: 0.38; depth: 0.42"></a-box>
         <a-box position="-0.215 0.22 0" width="0.02" height="0.4" depth="0.45" color="#ef233c" static-body></a-box>
         <a-box position="0.215 0.22 0" width="0.02" height="0.4" depth="0.45" color="#ef233c" static-body></a-box>
         <a-box position="0 0.22 -0.215" width="0.45" height="0.4" depth="0.02" color="#d90429" static-body></a-box>
         <a-box position="0 0.22 0.215" width="0.45" height="0.4" depth="0.02" color="#d90429" static-body></a-box>
-        <a-text value="1 PT" position="0 0.55 0" align="center" width="1.8" color="#ffffff"></a-text>
       </a-entity>
 
-      <!-- TARGET 2: Smaller Bin on the Left, Farther Away (3 pts) -->
-      <a-entity id="smallBin" position="-1.1 0 -2.4">
-        <a-box position="0 0.02 0" width="0.32" height="0.04" depth="0.32" color="#2b2d42" static-body score-sensor="points: 3; mode: box; width: 0.30; height: 0.34; depth: 0.30"></a-box>
-        <a-box position="-0.15 0.19 0" width="0.02" height="0.34" depth="0.32" color="#3a86ff" static-body></a-box>
-        <a-box position="0.15 0.19 0" width="0.02" height="0.34" depth="0.32" color="#3a86ff" static-body></a-box>
-        <a-box position="0 0.19 -0.15" width="0.32" height="0.34" depth="0.02" color="#0077b6" static-body></a-box>
-        <a-box position="0 0.19 0.15" width="0.32" height="0.34" depth="0.02" color="#0077b6" static-body></a-box>
-        <a-text value="3 PTS" position="0 0.5 0" align="center" width="1.6" color="#ffffff"></a-text>
-      </a-entity>
+      <!-- 5 Simple Box Targets (different sizes, heights, and distances) -->
+      
+      <!-- Box 1: Big easy box on the left (2 pts) -->
+      <a-box position="-1.2 0.35 -2.2" width="0.7" height="0.7" depth="0.7" color="#ffbe0b"
+             static-body score-sensor="points: 2; mode: hit; hitRadius: 0.55"></a-box>
 
-      <!-- TARGET 3: Wide Elevated Bin on a Pedestal to the Right (2 pts) -->
-      <a-entity id="wideElevatedBin" position="1.15 0 -2.2">
-        <!-- Pedestal -->
-        <a-cylinder position="0 0.275 0" radius="0.12" height="0.55" color="#495057" static-body></a-cylinder>
-        <!-- Wide Bin -->
-        <a-entity position="0 0.55 0">
-          <a-box position="0 0.02 0" width="0.60" height="0.04" depth="0.60" color="#2b2d42" static-body score-sensor="points: 2; mode: box; width: 0.56; height: 0.34; depth: 0.56"></a-box>
-          <a-box position="-0.29 0.17 0" width="0.02" height="0.30" depth="0.60" color="#ffbe0b" static-body></a-box>
-          <a-box position="0.29 0.17 0" width="0.02" height="0.30" depth="0.60" color="#ffbe0b" static-body></a-box>
-          <a-box position="0 0.17 -0.29" width="0.60" height="0.30" depth="0.02" color="#fb8500" static-body></a-box>
-          <a-box position="0 0.17 0.29" width="0.60" height="0.30" depth="0.02" color="#fb8500" static-body></a-box>
-          <a-text value="2 PTS" position="0 0.48 0" align="center" width="1.8" color="#ffffff"></a-text>
-        </a-entity>
-      </a-entity>
+      <!-- Box 2: Medium box on the right (3 pts) -->
+      <a-box position="1.2 0.5 -2.6" width="0.5" height="0.5" depth="0.5" color="#3a86ff"
+             static-body score-sensor="points: 3; mode: hit; hitRadius: 0.42"></a-box>
 
-      <!-- TARGET 4: Mid-Height Bullseye Disc (Hit Target, 4 pts) -->
-      <a-entity position="-0.8 1.25 -2.9">
-        <a-cylinder rotation="90 0 0" radius="0.26" height="0.04" color="#ff006e" static-body score-sensor="points: 4; mode: hit; hitRadius: 0.32"></a-cylinder>
-        <a-cylinder rotation="90 0 0" position="0 0 0.022" radius="0.14" height="0.01" color="#ffffff"></a-cylinder>
-        <a-text value="4 PTS" position="0 0.38 0" align="center" width="1.8" color="#ffffff"></a-text>
-      </a-entity>
+      <!-- Box 3: Tall skinny box in the back left (4 pts) -->
+      <a-box position="-0.7 1.1 -3.0" width="0.3" height="0.9" depth="0.3" color="#ff006e"
+             static-body score-sensor="points: 4; mode: hit; hitRadius: 0.45"></a-box>
 
-      <!-- TARGET 5: High Right Square Panel (Hit Target, 6 pts) -->
-      <a-entity position="0.9 1.85 -3.4">
-        <a-box width="0.36" height="0.36" depth="0.05" color="#8338ec" static-body score-sensor="points: 6; mode: hit; hitRadius: 0.28"></a-box>
-        <a-text value="6 PTS" position="0 0.3 0" align="center" width="1.8" color="#ffffff"></a-text>
-      </a-entity>
+      <!-- Box 4: Small floating box in the back right (6 pts) -->
+      <a-box position="0.9 1.6 -3.3" width="0.35" height="0.35" depth="0.35" color="#8338ec"
+             static-body score-sensor="points: 6; mode: hit; hitRadius: 0.32"></a-box>
 
-      <!-- TARGET 6: Far High Floating Diamond Target (Hardest Hit Target, 10 pts) -->
-      <a-entity position="0 2.0 -3.8">
-        <a-octahedron radius="0.18" color="#00f5d4" static-body score-sensor="points: 10; mode: hit; hitRadius: 0.26"></a-octahedron>
-        <a-text value="10 PTS" position="0 0.32 0" align="center" width="2.2" color="#fee440"></a-text>
-      </a-entity>
+      <!-- Box 5: Tiny far box straight ahead (10 pts) -->
+      <a-box position="0 1.9 -3.8" width="0.25" height="0.25" depth="0.25" color="#00f5d4"
+             static-body score-sensor="points: 10; mode: hit; hitRadius: 0.28"></a-box>
     </a-scene>
   </body>
 </html>
