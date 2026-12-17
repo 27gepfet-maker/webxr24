@@ -2,7 +2,7 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>Week 2 Day 4 - Scoring Sensors & VR HUD (Full Reset Fixed)</title>
+    <title>Week 2 Day 4 - Scoring Sensors & VR HUD (6 Targets)</title>
     <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-physics-system@v4.2.2/dist/aframe-physics-system.min.js"></script>
      
@@ -50,19 +50,22 @@
         });
       }
 
-      // 1. Reliable Score Sensor Component
+      // 1. Reliable Score Sensor Component (supports 'box' bins AND 'hit' targets)
       AFRAME.registerComponent('score-sensor', {
         schema: {
           points: { type: 'number', default: 1 },
+          mode: { type: 'string', default: 'box' }, // 'box' (bin floor) or 'hit' (floating/wall target)
           width: { type: 'number', default: 0.42 },
           height: { type: 'number', default: 0.38 },
-          depth: { type: 'number', default: 0.42 }
+          depth: { type: 'number', default: 0.42 },
+          hitRadius: { type: 'number', default: 0.28 }
         },
 
         init: function () {
           this.sensorPos = new THREE.Vector3();
           this.ballPos = new THREE.Vector3();
           this.throwables = [];
+          this.defaultColor = this.el.getAttribute('color') || '#2b2d42';
 
           this.el.sceneEl.addEventListener('loaded', () => {
             this.throwables = Array.from(this.el.sceneEl.querySelectorAll('[throwable]'));
@@ -79,23 +82,32 @@
           const halfD = this.data.depth / 2;
 
           for (const ball of this.throwables) {
+            // Anti-bounce: skip if this ball already scored since the last reset
             if (ball.dataset.scored === 'true') continue;
             if (ball.components.throwable && ball.components.throwable.grabbingHand) continue;
 
             ball.object3D.getWorldPosition(this.ballPos);
 
-            const insideX = Math.abs(this.ballPos.x - this.sensorPos.x) <= halfW;
-            const insideZ = Math.abs(this.ballPos.z - this.sensorPos.z) <= halfD;
-            const insideY = this.ballPos.y >= this.sensorPos.y && this.ballPos.y <= (this.sensorPos.y + this.data.height);
+            let scored = false;
+            if (this.data.mode === 'hit') {
+              if (this.ballPos.distanceTo(this.sensorPos) <= this.data.hitRadius) {
+                scored = true;
+              }
+            } else {
+              const insideX = Math.abs(this.ballPos.x - this.sensorPos.x) <= halfW;
+              const insideZ = Math.abs(this.ballPos.z - this.sensorPos.z) <= halfD;
+              const insideY = this.ballPos.y >= this.sensorPos.y && this.ballPos.y <= (this.sensorPos.y + this.data.height);
+              scored = insideX && insideZ && insideY;
+            }
 
-            if (insideX && insideZ && insideY) {
+            if (scored) {
               ball.dataset.scored = 'true';
               totalScore += this.data.points;
               updateScoreHUD();
               playScoreSound();
 
               this.el.setAttribute('color', '#06d6a0');
-              setTimeout(() => this.el.setAttribute('color', '#2b2d42'), 450);
+              setTimeout(() => this.el.setAttribute('color', this.defaultColor), 450);
             }
           }
         }
@@ -155,8 +167,8 @@
       // 3. Working Throwable Component
       AFRAME.registerComponent('throwable', {
         schema: {
-          power: { type: 'number', default: 1.5 },
-          upwardAssist: { type: 'number', default: 0.35 },
+          power: { type: 'number', default: 1.7 },
+          upwardAssist: { type: 'number', default: 0.6 },
           spinFactor: { type: 'number', default: 4.0 },
           grabDistance: { type: 'number', default: 0.14 }
         },
@@ -288,40 +300,96 @@
     </script>
   </head>
   <body>
-    <a-scene webxr="optionalFeatures: hand-tracking;" physics="gravity: -9.8; restitution: 0.25;">
+    <a-scene webxr="optionalFeatures: hand-tracking;" physics="gravity: -9.8; restitution: 0.35;">
       <a-sky color="#1b263b"></a-sky>
-      <a-plane position="0 0 -2" rotation="-90 0 0" width="8" height="8" color="#415a77" static-body></a-plane>
+      <a-plane position="0 0 -2.5" rotation="-90 0 0" width="10" height="10" color="#415a77" static-body></a-plane>
       
+      <!-- Backstop Wall -->
+      <a-box position="0 1.75 -4.6" width="10" height="3.5" depth="0.2" color="#0d1b2a" static-body></a-box>
+
       <!-- Desk & VR Reset Button -->
-      <a-box position="0 0.72 -0.45" width="1.2" height="0.05" depth="0.5" color="#778da9" static-body></a-box>
-      <a-entity position="0.45 0.75 -0.32">
+      <a-box position="0 0.72 -0.45" width="1.35" height="0.05" depth="0.55" color="#778da9" static-body></a-box>
+      <a-entity position="0.55 0.75 -0.30">
         <a-cylinder radius="0.055" height="0.015" color="#2b2d42"></a-cylinder>
         <a-cylinder position="0 0.015 0" radius="0.042" height="0.025" color="#e63946" reset-button></a-cylinder>
         <a-text value="RESET" position="0 0.045 0" rotation="-45 0 0" align="center" width="0.8" color="#ffffff"></a-text>
       </a-entity>
 
       <!-- Floating VR Scoreboard -->
-      <a-text id="scoreBoard" value="SCORE: 0" position="0 1.4 -1.8" align="center" width="3.5" color="#fee440"></a-text>
+      <a-text id="scoreBoard" value="SCORE: 0" position="0 2.5 -2.2" align="center" width="4" color="#fee440"></a-text>
 
       <!-- Hands -->
       <a-entity id="leftHand" hand-tracking-controls="hand: left; modelStyle: mesh; modelColor: #f1faee;"></a-entity>
       <a-entity id="rightHand" hand-tracking-controls="hand: right; modelStyle: mesh; modelColor: #f1faee;"></a-entity>
 
-      <!-- Three Throwable Props -->
-      <a-dodecahedron position="-0.25 0.85 -0.42" radius="0.055" color="#f8f9fa"
-                      throwable="power: 1.4; upwardAssist: 0.3; spinFactor: 4.0;" dynamic-body="shape: sphere; mass: 0.2;"></a-dodecahedron>
-      <a-sphere position="0 0.85 -0.42" radius="0.07" color="#ff9f1c"
-                throwable="power: 1.6; upwardAssist: 0.45; spinFactor: 5.0;" dynamic-body="shape: sphere; mass: 0.6;"></a-sphere>
-      <a-box position="0.22 0.85 -0.42" width="0.09" height="0.09" depth="0.09" color="#e63946"
-             throwable="power: 1.3; upwardAssist: 0.25; spinFactor: 3.0;" dynamic-body="shape: box; mass: 1.2;"></a-box>
+      <!-- Six Throwable Props on the Desk (adjusted power & upwardAssist for farther/higher targets) -->
+      <!-- Front Row -->
+      <a-dodecahedron position="-0.38 0.85 -0.35" radius="0.055" color="#f8f9fa"
+                      throwable="power: 1.6; upwardAssist: 0.5; spinFactor: 4.0;" dynamic-body="shape: sphere; mass: 0.2;"></a-dodecahedron>
+      <a-sphere position="-0.12 0.85 -0.35" radius="0.07" color="#ff9f1c"
+                throwable="power: 1.8; upwardAssist: 0.65; spinFactor: 5.0;" dynamic-body="shape: sphere; mass: 0.6;"></a-sphere>
+      <a-box position="0.14 0.85 -0.35" width="0.09" height="0.09" depth="0.09" color="#e63946"
+             throwable="power: 1.5; upwardAssist: 0.55; spinFactor: 3.0;" dynamic-body="shape: box; mass: 1.2;"></a-box>
+      <!-- Back Row (3 New Items) -->
+      <a-sphere position="-0.28 0.85 -0.58" radius="0.055" color="#00f5d4"
+                throwable="power: 2.0; upwardAssist: 0.85; spinFactor: 5.5;" dynamic-body="shape: sphere; mass: 0.35;"></a-sphere>
+      <a-dodecahedron position="0 0.85 -0.58" radius="0.065" color="#9b5de5"
+                      throwable="power: 1.9; upwardAssist: 0.75; spinFactor: 4.5;" dynamic-body="shape: sphere; mass: 0.45;"></a-dodecahedron>
+      <a-box position="0.28 0.85 -0.58" width="0.08" height="0.08" depth="0.08" color="#fee440"
+             throwable="power: 2.1; upwardAssist: 0.9; spinFactor: 3.5;" dynamic-body="shape: box; mass: 0.5;"></a-box>
 
-      <!-- Hollow Target Bin -->
+      <!-- TARGET 1: Original Hollow Target Bin (1 pt) -->
       <a-entity id="trashCan" position="0 0 -1.8">
-        <a-box position="0 0.02 0" width="0.45" height="0.04" depth="0.45" color="#2b2d42" static-body score-sensor="points: 1"></a-box>
+        <a-box position="0 0.02 0" width="0.45" height="0.04" depth="0.45" color="#2b2d42" static-body score-sensor="points: 1; mode: box; width: 0.42; height: 0.38; depth: 0.42"></a-box>
         <a-box position="-0.215 0.22 0" width="0.02" height="0.4" depth="0.45" color="#ef233c" static-body></a-box>
         <a-box position="0.215 0.22 0" width="0.02" height="0.4" depth="0.45" color="#ef233c" static-body></a-box>
         <a-box position="0 0.22 -0.215" width="0.45" height="0.4" depth="0.02" color="#d90429" static-body></a-box>
         <a-box position="0 0.22 0.215" width="0.45" height="0.4" depth="0.02" color="#d90429" static-body></a-box>
+        <a-text value="1 PT" position="0 0.55 0" align="center" width="1.8" color="#ffffff"></a-text>
+      </a-entity>
+
+      <!-- TARGET 2: Smaller Bin on the Left, Farther Away (3 pts) -->
+      <a-entity id="smallBin" position="-1.1 0 -2.4">
+        <a-box position="0 0.02 0" width="0.32" height="0.04" depth="0.32" color="#2b2d42" static-body score-sensor="points: 3; mode: box; width: 0.30; height: 0.34; depth: 0.30"></a-box>
+        <a-box position="-0.15 0.19 0" width="0.02" height="0.34" depth="0.32" color="#3a86ff" static-body></a-box>
+        <a-box position="0.15 0.19 0" width="0.02" height="0.34" depth="0.32" color="#3a86ff" static-body></a-box>
+        <a-box position="0 0.19 -0.15" width="0.32" height="0.34" depth="0.02" color="#0077b6" static-body></a-box>
+        <a-box position="0 0.19 0.15" width="0.32" height="0.34" depth="0.02" color="#0077b6" static-body></a-box>
+        <a-text value="3 PTS" position="0 0.5 0" align="center" width="1.6" color="#ffffff"></a-text>
+      </a-entity>
+
+      <!-- TARGET 3: Wide Elevated Bin on a Pedestal to the Right (2 pts) -->
+      <a-entity id="wideElevatedBin" position="1.15 0 -2.2">
+        <!-- Pedestal -->
+        <a-cylinder position="0 0.275 0" radius="0.12" height="0.55" color="#495057" static-body></a-cylinder>
+        <!-- Wide Bin -->
+        <a-entity position="0 0.55 0">
+          <a-box position="0 0.02 0" width="0.60" height="0.04" depth="0.60" color="#2b2d42" static-body score-sensor="points: 2; mode: box; width: 0.56; height: 0.34; depth: 0.56"></a-box>
+          <a-box position="-0.29 0.17 0" width="0.02" height="0.30" depth="0.60" color="#ffbe0b" static-body></a-box>
+          <a-box position="0.29 0.17 0" width="0.02" height="0.30" depth="0.60" color="#ffbe0b" static-body></a-box>
+          <a-box position="0 0.17 -0.29" width="0.60" height="0.30" depth="0.02" color="#fb8500" static-body></a-box>
+          <a-box position="0 0.17 0.29" width="0.60" height="0.30" depth="0.02" color="#fb8500" static-body></a-box>
+          <a-text value="2 PTS" position="0 0.48 0" align="center" width="1.8" color="#ffffff"></a-text>
+        </a-entity>
+      </a-entity>
+
+      <!-- TARGET 4: Mid-Height Bullseye Disc (Hit Target, 4 pts) -->
+      <a-entity position="-0.8 1.25 -2.9">
+        <a-cylinder rotation="90 0 0" radius="0.26" height="0.04" color="#ff006e" static-body score-sensor="points: 4; mode: hit; hitRadius: 0.32"></a-cylinder>
+        <a-cylinder rotation="90 0 0" position="0 0 0.022" radius="0.14" height="0.01" color="#ffffff"></a-cylinder>
+        <a-text value="4 PTS" position="0 0.38 0" align="center" width="1.8" color="#ffffff"></a-text>
+      </a-entity>
+
+      <!-- TARGET 5: High Right Square Panel (Hit Target, 6 pts) -->
+      <a-entity position="0.9 1.85 -3.4">
+        <a-box width="0.36" height="0.36" depth="0.05" color="#8338ec" static-body score-sensor="points: 6; mode: hit; hitRadius: 0.28"></a-box>
+        <a-text value="6 PTS" position="0 0.3 0" align="center" width="1.8" color="#ffffff"></a-text>
+      </a-entity>
+
+      <!-- TARGET 6: Far High Floating Diamond Target (Hardest Hit Target, 10 pts) -->
+      <a-entity position="0 2.0 -3.8">
+        <a-octahedron radius="0.18" color="#00f5d4" static-body score-sensor="points: 10; mode: hit; hitRadius: 0.26"></a-octahedron>
+        <a-text value="10 PTS" position="0 0.32 0" align="center" width="2.2" color="#fee440"></a-text>
       </a-entity>
     </a-scene>
   </body>
